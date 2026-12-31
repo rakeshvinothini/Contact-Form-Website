@@ -20,7 +20,7 @@ contactForm.addEventListener("submit", async function (event) {
     responseMessage.textContent = "";
 
     try {
-        const response = await fetch(""https://contact-form-website.onrender.com/contact"", {
+        const response = await fetch("https://contact-form-website.onrender.com/contact", {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"
