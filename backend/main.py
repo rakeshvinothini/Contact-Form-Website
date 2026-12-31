@@ -10,9 +10,10 @@ app = FastAPI(title="Contact Form API")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
-        "http://localhost:5500",
-        "http://127.0.0.1:5500"
-    ],
+    "http://localhost:5500",
+    "http://127.0.0.1:5500",
+    "https://contact-form-website-frontend.onrender.com"
+],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"]
@@ -39,7 +40,7 @@ def submit_contact(data: ContactMessage):
     cursor = None
 
     try:
-        # Connect to Render PostgreSQL
+        # Save contact details in MySQL
         connection = get_db_connection()
         cursor = connection.cursor()
 
@@ -47,7 +48,6 @@ def submit_contact(data: ContactMessage):
         INSERT INTO contact_messages
         (name, email, phone, subject, message)
         VALUES (%s, %s, %s, %s, %s)
-        RETURNING id
         """
 
         values = (
@@ -59,16 +59,15 @@ def submit_contact(data: ContactMessage):
         )
 
         cursor.execute(query, values)
-
-        record_id = cursor.fetchone()[0]
         connection.commit()
 
-        print("Contact saved in PostgreSQL. Record ID:", record_id)
+        record_id = cursor.lastrowid
+
+        print("Contact saved in MySQL. Record ID:", record_id)
 
         # Send Gmail notification separately
         email_sent = False
         email_error_message = None
-
         try:
             send_contact_email(
                 data.name,
@@ -88,7 +87,6 @@ def submit_contact(data: ContactMessage):
         return {
             "success": True,
             "message": "Contact saved successfully!",
-            "record_id": record_id,
             "email_sent": email_sent,
             "email_error": email_error_message
         }
@@ -108,5 +106,5 @@ def submit_contact(data: ContactMessage):
         if cursor:
             cursor.close()
 
-        if connection:
+        if connection and connection.is_connected():
             connection.close()
