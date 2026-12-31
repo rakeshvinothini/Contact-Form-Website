@@ -1,0 +1,22 @@
+
+# Protect passwords and secrets
+.env
+.env.*
+
+# Python virtual environments
+venv/
+.venv/
+
+# Python cache files
+__pycache__/
+*.pyc
+
+# Temporary files
+*.log
+.pytest_cache/
+
+# Local databases
+*.db
+*.sqlite3
+
+Contact_Form_Project/
