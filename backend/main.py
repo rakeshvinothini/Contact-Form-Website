@@ -106,5 +106,5 @@ def submit_contact(data: ContactMessage):
         if cursor:
             cursor.close()
 
-        if connection and connection.is_connected():
+        if connection:
             connection.close()
