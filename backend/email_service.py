@@ -40,7 +40,9 @@ Message:
         data=payload,
         headers={
             "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "User-Agent": "Contact-Form-Website/1.0"
         },
         method="POST"
     )
