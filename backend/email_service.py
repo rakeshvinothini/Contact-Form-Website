@@ -1,25 +1,26 @@
 
 import os
-import smtplib
-from email.message import EmailMessage
-from dotenv import load_dotenv
+import json
+import urllib.request
+import urllib.error
 
-load_dotenv()
 
 def send_contact_email(name, email, phone, subject, message):
-    sender = os.getenv("EMAIL_SENDER", "").strip()
-    password = os.getenv("EMAIL_PASSWORD", "").replace(" ", "")
+
+    api_key = os.getenv("RESEND_API_KEY", "").strip()
     receiver = os.getenv("EMAIL_RECEIVER", "").strip()
 
-    if not sender or not password or not receiver:
-        raise ValueError("Gmail settings are missing in .env")
+    if not api_key:
+        raise ValueError("RESEND_API_KEY is missing")
 
-    msg = EmailMessage()
-    msg["Subject"] = f"New Contact Form Message: {subject}"
-    msg["From"] = sender
-    msg["To"] = receiver
+    if not receiver:
+        raise ValueError("EMAIL_RECEIVER is missing")
 
-    msg.set_content(f"""
+    email_data = {
+        "from": "Contact Form Website <onboarding@resend.dev>",
+        "to": [receiver],
+        "subject": f"New Contact Form Message: {subject}",
+        "text": f"""
 New contact form submission!
 
 Name: {name}
@@ -29,21 +30,29 @@ Subject: {subject}
 
 Message:
 {message}
-""")
+"""
+    }
 
-    print("Connecting to Gmail SMTP using SSL port 465...")
+    payload = json.dumps(email_data).encode("utf-8")
 
-    with smtplib.SMTP_SSL(
-        "smtp.gmail.com",
-        465,
-        timeout=30
-    ) as server:
+    request = urllib.request.Request(
+        "https://api.resend.com/emails",
+        data=payload,
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json"
+        },
+        method="POST"
+    )
 
-        print("SMTP connection established.")
-        server.login(sender, password)
-        print("Gmail authentication successful.")
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            result = json.loads(response.read().decode("utf-8"))
+            print("Resend email sent successfully!")
+            print("Email ID:", result.get("id"))
+            return True
 
-        server.send_message(msg)
-        print("Email sent successfully!")
-
-    return True
+    except urllib.error.HTTPError as error:
+        error_details = error.read().decode("utf-8")
+        print("RESEND ERROR:", error_details)
+        raise RuntimeError("Resend email sending failed") from error
